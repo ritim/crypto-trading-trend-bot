@@ -1,0 +1,16 @@
+{
+  "name": "binance-volume-spike-telegram-bot",
+  "version": "1.0.0",
+  "description": "Broadcast Telegram bot for Binance Spot USDT pairs 1m quote-volume spike alerts",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.4",
+    "https-proxy-agent": "^7.0.6",
+    "telegraf": "^4.16.3",
+    "ws": "^8.17.1"
+  }
+}
