@@ -25,7 +25,7 @@
 
 ```bash
 git clone <repo-url>
-cd binance-volume-spike-telegram-bot
+cd crypto-trading-trend-bot
 npm install
 ```
 
