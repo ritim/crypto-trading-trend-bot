@@ -1,4 +1,7 @@
-import "dotenv/config";
+import dotenv from "dotenv";
+// override: true 讓 .env 一定蓋過既有環境變數（例如 shell 全域 export 的 TELEGRAM_BOT_TOKEN），
+// 避免 bot 誤用環境殘留 token 而與其他實例搶同一個 Telegram getUpdates 造成 409 Conflict。
+dotenv.config({ override: true });
 import { Telegraf } from "telegraf";
 import WebSocket from "ws";
 import { HttpsProxyAgent } from "https-proxy-agent";
@@ -21,9 +24,13 @@ if (!TELEGRAM_BOT_TOKEN) throw new Error("Missing TELEGRAM_BOT_TOKEN");
 
 // 解析交易對列表
 const SYMBOLS = (process.env.SYMBOLS || "BTCUSDT").split(",").map(s => s.trim().toUpperCase());
-const DEFAULT_N = Number(process.env.DEFAULT_N || "3");
+const DEFAULT_N = Number(process.env.DEFAULT_N || "8");
 const WINDOW_SIZE = Number(process.env.WINDOW_SIZE || "30");
 const COOLDOWN_MINUTES = Number(process.env.COOLDOWN_MINUTES || "5");
+// 反 FOMO：警報觸發時若價格在滾動視窗內已變動超過此百分比，視為「已追高/追空」(LATE_SIGNAL)
+// 防呆：非數字或非正數時退回預設 0.5，避免負數永遠觸發或 NaN 永遠不觸發
+const LATE_SIGNAL_PCT_RAW = Number(process.env.LATE_SIGNAL_PCT || "0.5");
+const LATE_SIGNAL_PCT = (Number.isFinite(LATE_SIGNAL_PCT_RAW) && LATE_SIGNAL_PCT_RAW > 0) ? LATE_SIGNAL_PCT_RAW : 0.5;
 const PROXY_URL = process.env.HTTPS_PROXY || process.env.HTTP_PROXY;
 const PRESET_CHAT_IDS = (process.env.PRESET_CHAT_IDS || "")
   .split(",")
@@ -149,6 +156,11 @@ bot.start((ctx) => {
     `我會監控 Binance 現貨的 1s Quote Volume (USDT) 爆量。\n` +
     `監控交易對: ${SYMBOLS.join(", ")}\n` +
     `目前門檻 N=${cfg.n}（這一秒 >= 過去${WINDOW_SIZE}秒平均 × N 觸發）\n\n` +
+    `📖 這不是致富按鈕，而是市場的望遠鏡\n` +
+    `1️⃣ 它只告訴你「有人在動」，不保證「價格會漲」。它幫你省下盯盤時間，不替你做決定。\n` +
+    `2️⃣ 現實預期：爆量警報只代表「波動開始」，不代表「必然上漲」。新手前三個月的目標是先學會「控制虧損」，而不是追求暴利。\n` +
+    `3️⃣ 獲利靠「賠少賺多」：每筆先設好止損（預設賠錢上限），單筆虧損不超過總資金 2%。\n` +
+    `4️⃣ 絕不因為收到警報就 FOMO（害怕錯過而衝動進場）。市場每天上萬次爆量，錯過這次還有下次；看不懂時，最好的操作是「不操作」。嚴禁使用槓桿（借錢放大倍數），那會讓你在學會走路前就先跌倒。\n\n` +
     `指令：\n` +
     `/status - 查看當前狀態\n` +
     `/set N - 設定門檻倍數（如 /set 5）\n` +
@@ -556,8 +568,17 @@ function connectWs(symbol) {
 
         suggestion += "\n\n⚠️ 以上僅供參考，不構成投資建議。請自行評估風險。";
 
+        // ===== 反 FOMO：已追高/追空 (LATE_SIGNAL) 偵測 =====
+        // 警報觸發時，價格在滾動視窗內可能已經拉升/下殺一段，此時進場屬於追高/追空
+        const isLateSignal = Math.abs(priceChange) >= LATE_SIGNAL_PCT;
+        const lateDir = priceChange >= 0 ? "已急漲" : "已急跌";
+        const fomoTag = isLateSignal
+          ? `\n⛔ 警惕追單 (LATE_SIGNAL)：價格在${WINDOW_SIZE}秒內${lateDir} ${priceChange >= 0 ? '+' : ''}${priceChange.toFixed(2)}%，最佳進場價可能已過。與其冒險追單，不如等下一次冷靜後的機會。\n`
+          : "";
+
         const text =
           `${alertTitle}\n` +
+          fomoTag +
           (ENABLE_MTF ? mtfInfo :
             `📊 交易量信息:\n` +
             `${WINDOW_SIZE}秒平均: ${fmt(avg)} USDT\n` +
@@ -576,7 +597,7 @@ function connectWs(symbol) {
           suggestion;
 
         const mtfLog = ENABLE_MTF ? ` | MTF: 1s=${ratio.toFixed(2)}x 1m=${ratio1m.toFixed(2)}x 5m=${ratio5m.toFixed(2)}x | resonance=${resonance.level}(${resonance.count})` : '';
-        log(`[ALERT] ${symbol} ratio=${ratio.toFixed(2)}x >= minN=${minN} | price=${closePrice} | change=${priceChange.toFixed(2)}%${mtfLog} | sending to ${chatConfig.size} chats`);
+        log(`[ALERT] ${symbol} ratio=${ratio.toFixed(2)}x >= minN=${minN} | price=${closePrice} | change=${priceChange.toFixed(2)}%${isLateSignal ? ' | LATE_SIGNAL' : ''}${mtfLog} | sending to ${chatConfig.size} chats`);
 
         const tasks = [];
         for (const [chatId, cfg] of chatConfig.entries()) {

@@ -1,6 +1,23 @@
-# CRYPTO-TRADING-TREND-BOT
+<p align="center">
+  <img src="docs/logo.jpg" alt="crypto-trading-trend-bot 吉祥物：粉圓 🫧" width="180"/>
+</p>
 
-即時監控 Binance 現貨交易對的成交量爆發，透過 Telegram 推送警報通知。
+<h1 align="center">Crypto-Trading-Trend-Bot</h1>
+<p align="center">
+  <b>Binance 現貨成交量爆量即時警報 Telegram Bot</b><br/>
+  <sub>吉祥物：粉圓 🫧 — 以觀察泡泡的敏銳直覺，在市場異常冒泡時誠實示警，陪你冷靜掌握交易先機</sub>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933.svg?logo=node.js&logoColor=white" alt="Node.js >= 18"/>
+  <img src="https://img.shields.io/badge/Telegraf-4.x-26A5E4.svg?logo=telegram&logoColor=white" alt="Telegraf 4.x"/>
+  <img src="https://img.shields.io/badge/Binance-WebSocket-F0B90B.svg?logo=binance&logoColor=white" alt="Binance WebSocket"/>
+  <a href="#license"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"/></a>
+</p>
+
+<p align="center"><b>正體中文</b> | <a href="README.en.md">English</a></p>
+
+即時監控 Binance 現貨交易對的成交量爆發，透過 Telegram 推送警報通知。就像粉圓緊盯每一顆冒出的泡泡，這個 Bot 在市場「冒泡」（爆量）的瞬間第一時間提醒你——但牠也會誠實告訴你：**這是市場的望遠鏡，不是致富按鈕**。
 
 ## 功能特色
 
@@ -60,6 +77,17 @@ npm start
 | `/set N` | 設定個人門檻倍數（例如 `/set 10`） |
 | `/enable` | 啟用警報通知 |
 | `/disable` | 暫停警報通知 |
+
+## ⚠️ 使用須知：這不是致富按鈕，而是市場的望遠鏡
+
+> 如果你是想參與加密貨幣的新手，**請先讀完這段再使用**。
+
+1. **它只告訴你「有人在動」，不保證「價格會漲」**——它幫你省下盯盤時間，不替你做決定。爆量是「事件信號」，不是「方向信號」。
+2. **現實預期**：爆量警報只代表「波動開始」，不代表「必然上漲」（爆量後短線方向正確率通常只有 **45~55%**）。專業交易者穩定月化 5~10% 已是頂尖；**新手前三個月的目標是先學會「控制虧損」，而不是追求暴利**。
+3. **獲利靠的是「賠少賺多」**，不是每次都對：每筆交易先設好止損（預設賠錢上限），單筆虧損不超過總資金 **2%**，絕不碰槓桿（借錢放大倍數）。
+4. **絕不因為收到警報就 FOMO（害怕錯過而衝動進場）**：市場每天有上萬次爆量，錯過這次還有下次。看不懂目前走勢時，最好的操作就是「不操作」。
+
+> 這個工具的正確定位是**學習與觀察市場脈動的輔助工具**，而不是交易系統。它沒有進場/出場/止損/倉位管理規則——這些才是真正決定盈虧的關鍵，需要你自己補足。
 
 ## 核心概念：什麼是「爆量」？
 
@@ -150,6 +178,7 @@ Bot 還會告訴你：
 | `DEFAULT_N` | `8` | 預設爆量倍數門檻（當前秒成交量 >= 過去 N 秒平均 x 倍數） |
 | `WINDOW_SIZE` | `30` | 滾動視窗秒數（用於計算平均成交量） |
 | `COOLDOWN_MINUTES` | `5` | 同一交易對的警報冷卻時間（分鐘） |
+| `LATE_SIGNAL_PCT` | `0.5` | 反 FOMO 門檻：警報時若價格在滾動視窗（`WINDOW_SIZE` 秒）內已急漲/急跌超過此 %，標記「警惕追單 (LATE_SIGNAL)」提醒勿追單 |
 
 ### 多時間框架分析 (MTF)
 

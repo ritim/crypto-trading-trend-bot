@@ -26,3 +26,6 @@ desktop.ini
 
 # Claude Code local settings (含本機絕對路徑與使用者名稱)
 .claude/
+
+# OMC (oh-my-claudecode) local state
+.omc/
